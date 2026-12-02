@@ -4,6 +4,15 @@ on:
     - cron: '45 23 * * 0-4' # 日本時間 08:45（月〜金）
     - cron: '35 6 * * 1-5' # 日本時間 15:35（月〜金）
   workflow_dispatch:
+    inputs:
+      mode:
+        description: '実行モード'
+        required: true
+        default: 'morning'
+        type: choice
+        options:
+          - morning
+          - evening
 
 permissions:
   contents: write
@@ -21,11 +30,15 @@ jobs:
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: |
-          HOUR=$(TZ=Asia/Tokyo date +%H)
-          if [ "$HOUR" -lt 12 ]; then
-            python main.py morning
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python main.py ${{ inputs.mode }}
           else
-            python main.py evening
+            HOUR=$(TZ=Asia/Tokyo date +%H)
+            if [ "$HOUR" -lt 12 ]; then
+              python main.py morning
+            else
+              python main.py evening
+            fi
           fi
       - name: Save State
         run: |
