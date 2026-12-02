@@ -36,6 +36,8 @@ def send_notify(text: str):
     if WEBHOOK_URL:
         res = requests.post(WEBHOOK_URL, json={"text": text}, timeout=10)
         print("Slack status:", res.status_code, res.text)
+    else:
+        print("Warning: WEBHOOK_URL is not set.")
 
 
 def fetch_df(ticker: str, period: str = "60d") -> pd.DataFrame:
@@ -116,6 +118,7 @@ def run_morning():
 
 def run_evening(capital: float = 1_000_000):
     if not os.path.exists(STATE_FILE):
+        print("本日のBUYシグナルがないため答え合わせをスキップします。")
         return
 
     with open(STATE_FILE, "r", encoding="utf-8") as f:
@@ -123,6 +126,7 @@ def run_evening(capital: float = 1_000_000):
 
     today = datetime.now(JST).strftime("%Y-%m-%d")
     if signal.get("date") != today:
+        print("日付が一致しないため答え合わせをスキップします。")
         return
 
     df = fetch_df(signal["ticker"], "5d")
@@ -140,9 +144,8 @@ def run_evening(capital: float = 1_000_000):
 
 if __name__ == "__main__":
     now = datetime.now(JST)
-    is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
 
-    if not is_manual and is_tse_closed(now):
+    if is_tse_closed(now):
         print(f"東証休場日のためスキップします: {now.strftime('%Y-%m-%d')}")
         sys.exit(0)
 

@@ -1,10 +1,19 @@
 name: ETF Daily Signal
 
 on:
-  workflow_dispatch: # 外部APIおよび手動実行からの起動を受け付ける
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '実行モード (morning / evening)'
+        required: true
+        default: 'morning'
+        type: choice
+        options:
+          - morning
+          - evening
 
 permissions:
-  contents: write # signal_state.json の作成・削除に必要
+  contents: write
 
 jobs:
   run-signal:
@@ -23,8 +32,8 @@ jobs:
 
       - name: Run main.py
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: python main.py
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+        run: python main.py ${{ inputs.mode }}
 
       - name: Commit and push state file
         run: |
