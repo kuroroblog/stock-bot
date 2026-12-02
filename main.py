@@ -4,6 +4,7 @@ import json
 import requests
 import yfinance as yf
 import pandas as pd
+import jpholiday
 from datetime import datetime, timezone, timedelta
 
 JST = timezone(timedelta(hours=9))
@@ -15,6 +16,19 @@ CANDIDATES = {
     "1321.T": "日経225連動型上場投信 (1321)",
     "1306.T": "TOPIX連動型上場投信 (1306)",
 }
+
+
+def is_tse_closed(dt: datetime) -> bool:
+    # 土日
+    if dt.weekday() >= 5:
+        return True
+    # 日本の祝日
+    if jpholiday.is_holiday(dt.date()):
+        return True
+    # 東証の年末年始休場（12/31〜1/3）
+    if (dt.month == 12 and dt.day == 31) or (dt.month == 1 and dt.day in (1, 2, 3)):
+        return True
+    return False
 
 
 def send_notify(text: str):
@@ -125,6 +139,13 @@ def run_evening(capital: float = 1_000_000):
 
 
 if __name__ == "__main__":
+    now = datetime.now(JST)
+    is_manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+
+    if not is_manual and is_tse_closed(now):
+        print(f"東証休場日のためスキップします: {now.strftime('%Y-%m-%d')}")
+        sys.exit(0)
+
     mode = sys.argv[1] if len(sys.argv) > 1 else "morning"
     if mode == "morning":
         run_morning()

@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install yfinance pandas requests
+      - run: pip install yfinance pandas requests jpholiday
       - name: Run Morning or Evening
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
@@ -45,4 +45,8 @@ jobs:
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || (git commit -m "update state" && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "update state"
+            git pull --rebase origin main
+            git push origin main
+          fi
