@@ -20,7 +20,8 @@ CANDIDATES = {
 def send_notify(text: str):
     print(text)
     if WEBHOOK_URL:
-        requests.post(WEBHOOK_URL, json={"content": text}, timeout=10)
+        res = requests.post(WEBHOOK_URL, json={"text": text}, timeout=10)
+        print("Slack status:", res.status_code, res.text)
 
 
 def fetch_df(ticker: str, period: str = "60d") -> pd.DataFrame:
@@ -85,8 +86,8 @@ def run_morning():
             json.dump({"date": today, **best_pick}, f, ensure_ascii=False)
 
         lines = [
-            f"**【BUY】{best_pick['name']}**（{today}）",
-            "・操作: **09:00 寄り成行で買えるだけ買い → 15:30 引け成行で全売り**",
+            f"*【BUY】{best_pick['name']}*（{today}）",
+            "・操作: *09:00 寄り成行で買えるだけ買い → 15:30 引け成行で全売り*",
             f"・分析根拠（スコア {best_pick['score']}/4）:",
         ] + [f"  - {r}" for r in best_pick["reasons"]]
         send_notify("\n".join(lines))
@@ -94,7 +95,7 @@ def run_morning():
         if os.path.exists(STATE_FILE):
             os.remove(STATE_FILE)
         send_notify(
-            f"**【見送り】本日は操作なし**（{today}）\n"
+            f"*【見送り】本日は操作なし*（{today}）\n"
             f"・理由（最高スコア {best_score}/4）: S&P500 {sp_ret:+.2%} / NASDAQ {nq_ret:+.2%} / ドル円 {fx_ret:+.2%}"
         )
 
@@ -116,9 +117,9 @@ def run_evening(capital: float = 1_000_000):
     pnl = (capital * 0.85) * ret
 
     send_notify(
-        f"**【答え合わせ】{signal['name']}**（{today}）\n"
+        f"*【答え合わせ】{signal['name']}*（{today}）\n"
         f"・始値: {row['Open']:,.1f}円 → 終値: {row['Close']:,.1f}円（{ret:+.2%}）\n"
-        f"・仮想損益（原資100万・余力85%換算）: **{pnl:+,.0f}円**"
+        f"・仮想損益（原資100万・余力85%換算）: *{pnl:+,.0f}円*"
     )
     os.remove(STATE_FILE)
 
